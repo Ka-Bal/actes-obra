@@ -7,11 +7,11 @@ import { renderObra } from './screen-obra.js';
 import { renderVisit } from './screen-visit.js';
 import './ipad.js';
 import { setDictMode } from './dictation.js';
-import { initAuth, isConfigured, accountInfo, login, logout, cfg, authError, friendlyAuthError } from './auth.js';
+import { initAuth, isConfigured, accountInfo, login, logout, cfg, authError, friendlyAuthError, isNoSpoError, switchToPersonal } from './auth.js';
 import { openOneDriveSetup, resetOneDrive } from './onedrive-setup.js';
 import { startOneDrive, odState, kick as odKick, cachedRemoteObres, refreshRemoteObres, addRemoteObra } from './onedrive.js';
 
-export const APP_VERSION = '2.2.0-portàtil';
+export const APP_VERSION = '2.3.2-portàtil';
 const root = document.getElementById('app');
 
 // ------------------------------------------------------------- navegació
@@ -88,12 +88,13 @@ export async function openOneDrive() {
   const st = { off: 'No connectat', login: 'Cal iniciar sessió', offline: 'Sense connexió (es pujarà en tornar la xarxa)', syncing: 'Sincronitzant…', ok: 'Al dia', error: 'Error', idle: '—' }[s.phase] || s.phase;
   const rows = [
     ['Compte', acc ? `${acc.name || ''} (${acc.username})` : '—'],
+    ['Tipus de compte', c.tenant === 'consumers' ? 'Personal' + (acc && !acc.personal ? ' (atenció: sessió d\'un directori, torna a iniciar sessió)' : '') : `Empresa (directori ${c.tenant || '—'})`],
     ['Carpeta general', c.rootShareUrl ? 'Enllaç compartit' : (c.rootPath || '—')],
     ['Estat', st],
     ['Visites pendents de pujar', String(s.pending || 0)],
     ['Darrera sincronització', s.lastOk ? new Date(s.lastOk).toLocaleString('ca-ES') : '—'],
   ];
-  if (s.error) rows.push(['Darrer error', s.error]);
+  if (s.error) rows.push(['Darrer error', friendlyAuthError(s.error)]);
   if (authError()) rows.push(['Inici de sessió', authError()]);
   const clientId = h('input.input', { value: (await kv.get('odConfig', {}))?.clientId || '', placeholder: c.clientId || 'ID d\'aplicació (client)', autocapitalize: 'off' });
   const rootPath = h('input.input', { value: (await kv.get('odConfig', {}))?.rootPath || '', placeholder: c.rootPath || '02 - EXPEDIENTS - Obra' });
@@ -114,6 +115,7 @@ export async function openOneDrive() {
       h('table.kv', {}, rows.map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, v)))),
       h('p.hint', {}, `Les fotos de cada visita es pugen a «${c.folders?.fotos || '002_Fotos'}» i la resta (full de visita, plànols anotats, àudios) a «${c.folders?.documents || '003_Documents_obra'}», dins de la carpeta de l'expedient. Els plànols de «${c.folders?.projecte || '001_Projecte'}» es descarreguen a la tauleta. Tot es desa primer a la tauleta i es puja quan hi ha connexió amb l'app oberta.`),
       authError() ? h('p.error', {}, friendlyAuthError(authError())) : null,
+      isNoSpoError(s.error) ? h('button.btn.primary', { onclick: () => switchToPersonal() }, icon('key'), 'Corregeix: passa a compte personal') : null,
       h('div.row', {},
         h('button.btn', { onclick: () => openOneDriveSetup() }, icon('settings'), 'Assistent de configuració'),
         h('button.btn.danger.ghost', { onclick: () => resetOneDrive() }, icon('trash'), 'Esborra la configuració')),

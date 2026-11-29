@@ -1,6 +1,6 @@
 // Service worker generat automàticament (tools/build-sw.js). No l'editis a mà.
 // Guarda l'aplicació a la tauleta perquè s'obri i funcioni sense connexió.
-const VERSION = 'bb68f668bdc3';
+const VERSION = '7c883d00c964';
 const CACHE = 'aventec-app-' + VERSION;
 const RUNTIME = 'aventec-runtime';
 const FILES = [

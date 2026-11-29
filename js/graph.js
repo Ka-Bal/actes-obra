@@ -27,6 +27,7 @@ async function gfetch(url, { method = 'GET', body, json, headers = {}, auth = tr
     if (!res.ok) {
       let msg = res.statusText, code = '';
       try { const j = await res.json(); msg = j.error?.message || msg; code = j.error?.code || ''; } catch { /* */ }
+      if (/SPO license|does not have a SPO/i.test(msg)) code = 'noSpo';
       throw new GraphError(res.status, msg, code);
     }
     if (raw) return res;

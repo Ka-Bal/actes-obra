@@ -2,7 +2,7 @@
 // Tot es fa des de l'iPad: no cal editar cap fitxer. Els valors es desen a la tauleta.
 import { h, icon, clear, modal, toast, confirmDlg } from './ui.js';
 import { kv } from './db.js';
-import { cfg, isConfigured, accountInfo, login, logout, authError, friendlyAuthError, appRedirectUri } from './auth.js';
+import { cfg, isConfigured, accountInfo, login, logout, authError, friendlyAuthError, appRedirectUri, isNoSpoError, switchToPersonal } from './auth.js';
 import * as G from './graph.js';
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,43 +36,79 @@ export async function openOneDriveSetup(startStep) {
   const go = (s) => { step = s; render(); };
 
   // ---------------------------------------------------------------- 0. abans de començar
-  function intro() {
+  let acct = null; // 'personal' | 'empresa'
+  async function intro() {
+    const local = (await kv.get('odConfig', {})) || {};
+    if (!acct) acct = local.accountType || (local.tenant === 'consumers' ? 'personal' : null);
     const uri = appRedirectUri();
     const okUrl = location.protocol === 'https:' || location.hostname === 'localhost';
+    const choose = (t) => { acct = t; render(); };
     box.append(
-      h('p', {}, 'Perquè l\'app pugi les fotos i documents sola al OneDrive d\'AVENTEC, Microsoft demana que l\'app estigui «registrada» a l\'empresa. És una tasca d\'',
-        h('b', {}, '10 minuts, un sol cop, des d\'un ordinador'), ', que fa qui administra el Microsoft 365 d\'AVENTEC seguint la guia pas a pas.'),
-      h('div.wiz-card', {},
-        h('b', {}, 'L\'administrador necessitarà aquesta adreça (la de l\'app):'),
-        h('div.wiz-copy', {}, h('code', {}, uri), h('button.btn.small', { type: 'button', onclick: () => copy(uri) }, 'Copia')),
-        okUrl ? null : h('p.error', {}, 'Atenció: l\'app no està publicada amb https://. Microsoft no ho admet. Cal publicar-la amb una adreça https.')),
-      h('p', {}, 'En acabar el registre, l\'administrador et donarà ', h('b', {}, 'dos codis'), ' (són llargs, amb guions): l\'«ID d\'aplicació» i l\'«ID del directori».'),
-      h('div.wiz-card.soft', {}, icon('info'), h('div', {}, h('b', {}, 'Mentrestant: '),
-        'pots fer servir el botó «Desa a OneDrive manualment» de cada visita. Desa les fotos i els documents al OneDrive de l\'iPad sense configurar res.')),
-      h('div.wiz-actions', {},
-        h('button.btn', { type: 'button', onclick: () => m.close() }, 'Ara no'),
-        h('button.btn.primary', { type: 'button', onclick: () => go('codis') }, 'Ja tinc els dos codis', icon('chevron'))));
+      h('p', {}, h('b', {}, 'Quin tipus de compte de OneDrive fa servir aquest iPad?')),
+      h('div.acct-choice', {},
+        h('button.acct' + (acct === 'personal' ? '.on' : ''), { type: 'button', onclick: () => choose('personal') },
+          h('b', {}, 'Compte personal de Microsoft'), h('span', {}, 'outlook.com, hotmail.com, live.com… o un correu propi amb compte personal. OneDrive gratuït o Microsoft 365 Personal/Familiar.')),
+        h('button.acct' + (acct === 'empresa' ? '.on' : ''), { type: 'button', onclick: () => choose('empresa') },
+          h('b', {}, 'Compte d\'empresa (Microsoft 365 Empresa)'), h('span', {}, 'El gestiona un administrador; el OneDrive és de l\'empresa (SharePoint).'))));
+    if (!acct) {
+      box.append(h('div.wiz-card.soft', {}, icon('info'), h('div', {}, h('b', {}, 'Sense configurar res: '),
+        'cada visita es pot desar al OneDrive de l\'iPad amb el botó «Desa a OneDrive manualment». Serveix per a tots dos tipus de compte.')));
+      return;
+    }
+    const uriBox = h('div.wiz-card', {},
+      h('b', {}, 'Adreça de l\'app (es demana en el registre):'),
+      h('div.wiz-copy', {}, h('code', {}, uri), h('button.btn.small', { type: 'button', onclick: () => copy(uri) }, 'Copia')),
+      okUrl ? null : h('p.error', {}, 'Atenció: l\'app no està publicada amb https://. Microsoft no ho admet. Cal publicar-la amb una adreça https.'));
+    if (acct === 'personal') {
+      box.append(
+        h('p', {}, 'Amb un compte personal, la connexió automàtica necessita un ', h('b', {}, 'registre gratuït a Microsoft'),
+          ' que fas tu, un sol cop, des d\'un ordinador (uns 15 minuts). Segueix l\'apartat «Compte personal» de la guia.'),
+        uriBox,
+        h('p', {}, 'En acabar tindràs ', h('b', {}, 'un codi'), ': l\'«ID d\'aplicació (client)».'),
+        h('div.wiz-card.soft', {}, icon('info'), h('div', {}, h('b', {}, 'Si no vols fer el registre: '),
+          'toca «Ara no» i fes servir «Desa a OneDrive manualment» a cada visita. Funciona amb el teu OneDrive personal de l\'iPad sense configurar res.')),
+        h('div.wiz-actions', {},
+          h('button.btn', { type: 'button', onclick: () => m.close() }, 'Ara no'),
+          h('button.btn.primary', { type: 'button', onclick: () => go('codis') }, 'Ja tinc l\'ID d\'aplicació', icon('chevron'))));
+    } else {
+      box.append(
+        h('p', {}, 'Cal que l\'app estigui «registrada» a l\'empresa. És una tasca d\'', h('b', {}, '10 minuts, un sol cop, des d\'un ordinador'),
+          ', que fa qui administra el Microsoft 365 seguint la guia (Part A).'),
+        uriBox,
+        h('p', {}, 'En acabar el registre, l\'administrador et donarà ', h('b', {}, 'dos codis'), ' (llargs, amb guions): l\'«ID d\'aplicació» i l\'«ID del directori».'),
+        h('div.wiz-card.soft', {}, icon('info'), h('div', {}, h('b', {}, 'Mentrestant: '),
+          'pots fer servir el botó «Desa a OneDrive manualment» de cada visita.')),
+        h('div.wiz-actions', {},
+          h('button.btn', { type: 'button', onclick: () => m.close() }, 'Ara no'),
+          h('button.btn.primary', { type: 'button', onclick: () => go('codis') }, 'Ja tinc els dos codis', icon('chevron'))));
+    }
   }
 
   // ---------------------------------------------------------------- 1. codis
   async function codis() {
     const local = (await kv.get('odConfig', {})) || {};
+    if (!acct) acct = local.accountType || (local.tenant === 'consumers' ? 'personal' : 'empresa');
+    const personal = acct === 'personal';
     const client = h('input.input.mono', { value: local.clientId || cfg().clientId || '', placeholder: '00000000-0000-0000-0000-000000000000', autocapitalize: 'off', autocomplete: 'off', spellcheck: false });
-    const tenant = h('input.input.mono', { value: local.tenant || (cfg().tenant !== 'organizations' ? cfg().tenant : '') || '', placeholder: '00000000-0000-0000-0000-000000000000', autocapitalize: 'off', autocomplete: 'off', spellcheck: false });
+    const tenantVal = local.tenant && !['consumers', 'common', 'organizations'].includes(local.tenant) ? local.tenant : (cfg().tenant && !['consumers', 'common', 'organizations'].includes(cfg().tenant) ? cfg().tenant : '');
+    const tenant = h('input.input.mono', { value: tenantVal, placeholder: '00000000-0000-0000-0000-000000000000', autocapitalize: 'off', autocomplete: 'off', spellcheck: false });
     const err = h('p.error');
     box.append(
-      h('p', {}, 'Enganxa els dos codis que t\'ha donat l\'administrador. Mantén el dit dins la casella i tria «Enganxa».'),
+      h('p', {}, personal ? 'Enganxa l\'ID d\'aplicació del teu registre. ' : 'Enganxa els dos codis que t\'ha donat l\'administrador. ', 'Mantén el dit dins la casella i tria «Enganxa».'),
+      h('p.muted.small', {}, personal ? 'Tipus de compte: personal' : 'Tipus de compte: empresa (Microsoft 365)', ' · ', h('button.link', { type: 'button', onclick: () => { acct = null; go('intro'); } }, 'canvia')),
       h('label', {}, h('b', {}, 'ID d\'aplicació (client)'), h('span.muted', {}, ' · «Application (client) ID»'), client),
-      h('label', {}, h('b', {}, 'ID del directori (tenant)'), h('span.muted', {}, ' · «Directory (tenant) ID»'), tenant),
+      personal ? null : h('label', {}, h('b', {}, 'ID del directori (tenant)'), h('span.muted', {}, ' · «Directory (tenant) ID»'), tenant),
       err,
       h('div.wiz-actions', {},
         h('button.btn', { type: 'button', onclick: () => go('intro') }, 'Enrere'),
         h('button.btn.primary', { type: 'button', onclick: async () => {
-          const c = client.value.trim().replace(/\s/g, ''), t = tenant.value.trim().replace(/\s/g, '');
+          const c = client.value.trim().replace(/\s/g, ''), t = personal ? 'consumers' : tenant.value.trim().replace(/\s/g, '');
           if (!GUID.test(c)) { err.textContent = 'L\'ID d\'aplicació no té el format correcte (8-4-4-4-12 caràcters amb guions). Revisa que l\'hagis copiat sencer.'; return; }
-          if (t && !GUID.test(t) && !/\./.test(t)) { err.textContent = 'L\'ID del directori no té el format correcte. Copia el «Directory (tenant) ID».'; return; }
-          if (!t) { err.textContent = 'Falta l\'ID del directori (tenant).'; return; }
-          await kv.set('odConfig', { ...local, clientId: c, tenant: t });
+          if (!personal) {
+            if (!t) { err.textContent = 'Falta l\'ID del directori (tenant).'; return; }
+            if (!GUID.test(t) && !/\./.test(t)) { err.textContent = 'L\'ID del directori no té el format correcte. Copia el «Directory (tenant) ID».'; return; }
+          }
+          await kv.set('odConfig', { ...local, clientId: c, tenant: t, accountType: acct });
           await kv.set('odRoot', null);
           sessionStorage.setItem('odSetup', 'login');
           toast('Desat. L\'app es torna a obrir…');
@@ -89,7 +125,7 @@ export async function openOneDriveSetup(startStep) {
       e ? h('div.wiz-card.bad', {}, h('b', {}, 'Microsoft ha retornat un error:'), h('p', {}, friendlyAuthError(e)),
         h('p.muted.small', {}, e.slice(0, 300)),
         h('button.btn.small', { type: 'button', onclick: () => go('codis') }, 'Revisa els codis')) : null,
-      h('p', {}, 'Ara inicia sessió amb el ', h('b', {}, 'compte de Microsoft 365 d\'AVENTEC'), ' (el mateix del correu i del OneDrive).'),
+      h('p', {}, 'Ara inicia sessió amb el ', h('b', {}, 'compte de Microsoft del OneDrive'), ' (el mateix que té l\'app OneDrive de l\'iPad).'),
       h('ul.wiz-list', {},
         h('li', {}, 'S\'obrirà la pàgina de Microsoft. Escriu el correu i la contrasenya.'),
         h('li', {}, 'Si demana «Accepta els permisos», toca ', h('b', {}, 'Accepta'), '.'),
@@ -112,8 +148,9 @@ export async function openOneDriveSetup(startStep) {
       const it = await G.getItem(me.driveId, me.id, cfg().rootPath || '02 - EXPEDIENTS - Obra');
       if (it && (it.folder || it.remoteItem)) found = it.remoteItem ? { driveId: it.remoteItem.parentReference.driveId, id: it.remoteItem.id, name: it.name } : { driveId: me.driveId, id: it.id, name: it.name };
     } catch (e) {
-      clear(status).append(h('b', {}, 'No s\'ha pogut accedir a OneDrive: '), friendlyAuthError(e.message),
-        e.status === 403 ? h('p', {}, 'Probablement falta el permís «Files.ReadWrite.All» o el consentiment de l\'administrador (pas 5 i 6 de la guia).') : null);
+      clear(status).append(...[h('b', {}, 'No s\'ha pogut accedir a OneDrive: '), friendlyAuthError(e.message),
+        e.status === 403 ? h('p', {}, 'Probablement falta el permís «Files.ReadWrite.All» al registre (o, en comptes d\'empresa, el consentiment de l\'administrador).') : null,
+        isNoSpoError(e.message) ? spoFix() : null].filter(Boolean));
       status.classList.add('bad');
     }
     if (found) {
@@ -127,6 +164,17 @@ export async function openOneDriveSetup(startStep) {
       clear(status).append(h('p', {}, 'No l\'he trobada directament al teu OneDrive. Pot ser una carpeta compartida o de SharePoint/Teams: busca-la tu.'));
       browser(box);
     }
+  }
+
+  function spoFix() {
+    return h('div', {},
+      h('ul.wiz-list', {},
+        h('li', {}, 'El teu OneDrive és d\'un compte personal: l\'app s\'ha de configurar com a «Compte personal».'),
+        h('li', {}, 'El registre d\'Azure ha de tenir «Supported account types» = «Personal Microsoft accounts only» (o «… and personal Microsoft accounts»). Si el vas crear com a «Single tenant», crea\'n un de nou (guia, apartat «Compte personal», pas 3) i enganxa el nou ID d\'aplicació.'),
+        h('li', {}, 'En iniciar sessió, fes-ho amb el compte personal (el del OneDrive), no amb un usuari @….onmicrosoft.com.')),
+      h('div.wiz-actions', {},
+        h('button.btn', { type: 'button', onclick: async () => { await kv.set('odConfig', { ...((await kv.get('odConfig', {})) || {}), accountType: 'personal', tenant: 'consumers' }); go('codis'); } }, 'Tinc un ID d\'aplicació nou'),
+        h('button.btn.primary', { type: 'button', onclick: () => switchToPersonal() }, 'Corregeix: passa a compte personal')));
   }
 
   function browser(container) {

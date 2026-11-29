@@ -132,9 +132,11 @@ async function renderDocs(body, obra) {
       ' es descarreguen sols a la tauleta i es poden consultar i anotar sense connexió. Per afegir-ne, deixa\'ls en aquesta carpeta des del despatx.',
       obra.odDocsAt ? h('div.muted.small', {}, 'Darrera comprovació: ' + new Date(obra.odDocsAt).toLocaleString('ca-ES')) : null),
     h('button.btn', { onclick: () => { odKick(0, { docs: true }); toast('Comprovant OneDrive…'); } }, icon('sync'), 'Actualitza'))
-      : h('div.banner', {}, icon('info'), h('div', {}, 'Carrega aquí els plànols i documents de l\'obra (PDF o imatges). Es guarden a la tauleta i es poden consultar i anotar sense connexió.')),
+      : h('div.banner', {}, icon('info'), h('div', {}, 'Carrega aquí els plànols i documents de l\'obra. Es guarden a la tauleta i es poden consultar i anotar sense connexió. ',
+        h('b', {}, 'Des del OneDrive de l\'iPad: '), 'toca «Afegeix des de OneDrive / Fitxers» → «Tria el fitxer» (o «Explora») → ',
+        h('b', {}, 'OneDrive › 02 - EXPEDIENTS - Obra › ' + obra.ref + ' › 001_Projecte'), ' → «Selecciona», marca els plànols i toca «Obre».')),
     h('div.row.between', {}, search, h('div.row', {},
-      h('button.btn' + (od ? '' : '.primary'), { onclick: () => addFiles(obra) }, icon('plus'), od ? 'Afegeix només a la tauleta' : 'Afegeix fitxers'),
+      h('button.btn' + (od ? '' : '.primary'), { onclick: () => addFiles(obra) }, icon('plus'), od ? 'Afegeix només a la tauleta' : 'Afegeix des de OneDrive / Fitxers'),
       h('button.btn', { onclick: () => importZip(obra) }, icon('download'), 'Importa un ZIP'))),
     info, listEl);
   let docs = await db.byIndex('files', 'exp', obra.id);

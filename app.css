@@ -300,3 +300,7 @@ button.link { border: 0; background: none; color: var(--blau); padding: 4px 2px;
 .manual-step .num { width: 32px; height: 32px; border-radius: 50%; background: var(--blau); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
 .manual-step > div { flex: 1; min-width: 220px; }
 .manual-step.done .num { background: var(--ok); }
+.acct-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.acct { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
+.acct span { color: var(--muted); font-size: 14px; }
+.acct.on { border-color: var(--blau); background: #eef5fd; }
