@@ -5,13 +5,14 @@ import { db, kv, requestPersistence } from './db.js';
 import * as store from './store.js';
 import { renderObra } from './screen-obra.js';
 import { renderVisit } from './screen-visit.js';
+import { renderHistoric } from './screen-history.js';
 import './ipad.js';
 import { setDictMode } from './dictation.js';
 import { initAuth, isConfigured, accountInfo, login, logout, cfg, authError, friendlyAuthError, isNoSpoError, switchToPersonal } from './auth.js';
 import { openOneDriveSetup, resetOneDrive } from './onedrive-setup.js';
 import { startOneDrive, odState, kick as odKick, cachedRemoteObres, refreshRemoteObres, addRemoteObra } from './onedrive.js';
 
-export const APP_VERSION = '2.3.2-portàtil';
+export const APP_VERSION = '2.4.0-portàtil';
 const root = document.getElementById('app');
 
 // ------------------------------------------------------------- navegació
@@ -26,6 +27,7 @@ export async function render() {
   try {
     if (parts[0] === 'obra' && parts[1]) await renderObra(view, parts[1], parts[2] || 'visites');
     else if (parts[0] === 'visita' && parts[1]) await renderVisit(view, parts[1]);
+    else if (parts[0] === 'historic' && parts[1] && parts[2]) await renderHistoric(view, parts[1], parts[2]);
     else await renderHome(view);
   } catch (e) {
     console.error(e);

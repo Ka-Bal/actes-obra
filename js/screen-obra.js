@@ -8,6 +8,7 @@ import { openPdf } from './pdfsrc.js';
 import { go, topbar, newObra } from './app.js';
 import { isConfigured, cfg } from './auth.js';
 import { kick as odKick } from './onedrive.js';
+import { getHistory } from './history.js';
 
 const extIcon = (p) => { const e = store.extOf(p); return e === 'pdf' ? 'pdf' : ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic'].includes(e) ? 'image' : 'file'; };
 const baseName = (p) => p.split('/').pop();
@@ -54,19 +55,49 @@ async function obraMenu(obra) {
 
 // ------------------------------------------------------------- visites
 async function renderVisits(body, obra) {
-  const local = await store.listVisits(obra.id);
+  const od = isConfigured();
   const list = h('div.list');
-  for (const v of local) {
-    const items = await store.listItems(v.id);
-    const n = (k) => items.filter((i) => i.kind === k).length;
-    list.appendChild(h('button.list-item', { onclick: () => go('#/visita/' + v.id) },
-      h('div.li-main', {},
-        h('div.li-title', {}, `Visita ${v.num}`, h('span.muted', {}, ' · ' + fmtDate(v.date))),
-        h('div.li-sub', {}, `${n('photo')} fotos · ${n('plan')} plànols · ${n('audio')} àudios${v.author ? ' · ' + v.author : ''}`)),
-      statusChip(v), icon('chevron')));
-  }
-  if (!local.length) list.appendChild(h('div.empty', {}, 'Encara no hi ha visites d\'aquesta obra.'));
-  body.append(h('h3.sec', {}, 'Visites'), list);
+  const info = h('p.hint');
+  const paint = async () => {
+    const local = await store.listVisits(obra.id);
+    const hist = od ? await getHistory(obra.id) : { visits: [], at: 0 };
+    const rows = [
+      ...local.map((v) => ({ num: v.num, date: v.date, v })),
+      ...hist.visits.map((r) => ({ num: r.num, date: r.date, r })),
+    ].sort((a, b) => (b.num - a.num) || String(b.date).localeCompare(String(a.date)));
+    const items = new Map();
+    for (const { v } of rows) if (v) items.set(v.id, await store.listItems(v.id));
+    clear(list);
+    for (const row of rows) {
+      if (row.v) {
+        const v = row.v, its = items.get(v.id) || [];
+        const n = (k) => its.filter((i) => i.kind === k).length;
+        list.appendChild(h('button.list-item', { onclick: () => go('#/visita/' + v.id) },
+          h('div.li-main', {},
+            h('div.li-title', {}, `Visita ${v.num}`, h('span.muted', {}, ' · ' + fmtDate(v.date))),
+            h('div.li-sub', {}, `${n('photo')} fotos · ${n('plan')} plànols · ${n('audio')} àudios${v.author ? ' · ' + v.author : ''}`)),
+          statusChip(v), icon('chevron')));
+      } else {
+        const r = row.r, j = r.json;
+        list.appendChild(h('button.list-item.hist', { onclick: () => go(`#/historic/${encodeURIComponent(obra.id)}/${encodeURIComponent(r.folder)}`) },
+          h('div.li-main', {},
+            h('div.li-title', {}, `Visita ${r.num}`, h('span.muted', {}, ' · ' + fmtDate(r.date))),
+            h('div.li-sub', {}, j ? `${(j.fotos || []).length} fotos · ${(j.plansAnotats || []).length} plànols · ${(j.audios || []).length} àudios${j.autor ? ' · ' + j.autor : ''}` : 'Carpeta de OneDrive sense dades de l\'app')),
+          h('span.chip.ro', { title: 'Feta amb una altra tauleta: només es pot consultar' }, icon('eye'), 'Només consulta'), icon('chevron')));
+      }
+    }
+    if (!rows.length) list.appendChild(h('div.empty', {}, 'Encara no hi ha visites d\'aquesta obra.'));
+    info.textContent = od
+      ? 'Inclou les visites fetes amb altres tauletes, que només es poden consultar.' + (hist.at ? ' Historial comprovat: ' + new Date(hist.at).toLocaleString('ca-ES') + '.' : ' L\'historial es carregarà en tenir connexió.')
+      : '';
+  };
+  await paint();
+  live(list, 'hist-changed', (id) => { if (id === obra.id) paint(); });
+  live(list, 'changed', () => paint());
+  body.append(...[
+    h('div.row.between', {}, h('h3.sec', {}, 'Visites'),
+      od ? h('button.btn.small', { onclick: () => { odKick(0, { docs: true }); toast('Comprovant OneDrive…'); } }, icon('sync'), 'Actualitza') : null),
+    od ? info : null, list].filter(Boolean));
 }
 
 export function statusChip(v) {

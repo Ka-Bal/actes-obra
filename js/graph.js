@@ -74,9 +74,9 @@ export async function getItem(driveId, id, rel = '') {
   catch (e) { if (e.status === 404) return null; throw e; }
 }
 
-export async function listChildren(driveId, id, rel = '') {
+export async function listChildren(driveId, id, rel = '', query = '') {
   const out = [];
-  let url = itemUrl(driveId, id, rel) + '/children?$top=200';
+  let url = itemUrl(driveId, id, rel) + '/children?$top=200' + query;
   while (url) {
     const r = await gfetch(url);
     out.push(...(r.value || []));

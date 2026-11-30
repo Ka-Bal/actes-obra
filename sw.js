@@ -1,6 +1,6 @@
 // Service worker generat automàticament (tools/build-sw.js). No l'editis a mà.
 // Guarda l'aplicació a la tauleta perquè s'obri i funcioni sense connexió.
-const VERSION = '7c883d00c964';
+const VERSION = '4f327a62f202';
 const CACHE = 'aventec-app-' + VERSION;
 const RUNTIME = 'aventec-runtime';
 const FILES = [
@@ -27,11 +27,13 @@ const FILES = [
  "./js/draw.js",
  "./js/exporter.js",
  "./js/graph.js",
+ "./js/history.js",
  "./js/ipad.js",
  "./js/manual-save.js",
  "./js/onedrive-setup.js",
  "./js/onedrive.js",
  "./js/pdfsrc.js",
+ "./js/screen-history.js",
  "./js/screen-obra.js",
  "./js/screen-visit.js",
  "./js/store.js",

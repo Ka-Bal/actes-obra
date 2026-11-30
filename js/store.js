@@ -32,6 +32,9 @@ export async function updateObraFields(obra, fields) { Object.assign(obra, field
 export async function deleteObra(obra) {
   for (const v of await listVisits(obra.id)) await deleteVisitLocal(v);
   for (const k of await db.keysByIndex('files', 'exp', obra.id)) await db.del('files', k);
+  const hist = await kv.get('hist:' + obra.id, null);
+  for (const v of hist?.visits || []) if (v.acta) await delBlob(v.acta);
+  await db.del('kv', 'hist:' + obra.id);
   await db.del('obres', obra.id);
   emit('data');
 }
@@ -102,7 +105,9 @@ export async function markSent(id, info, { clearDirty = true } = {}) {
 
 export async function nextVisitNum(obra) {
   const local = await listVisits(obra.id);
-  return Math.max(0, ...local.map((v) => v.num || 0)) + 1;
+  // També compten les visites que ja són a OneDrive (fetes amb altres tauletes)
+  const remote = (await kv.get('hist:' + obra.id, null))?.maxNum || 0;
+  return Math.max(remote, ...local.map((v) => v.num || 0)) + 1;
 }
 
 export async function createVisit(obra, { date = todayKey(), assistents = [] } = {}) {

@@ -17,6 +17,7 @@ import {
   buildSheetMd, buildSheetPdf, buildFotosCsv, buildVisitJson, sheetBase,
   photoFile, photoAnnotFile, audioFile, planFile, sortItems,
 } from './exporter.js';
+import { refreshHistory } from './history.js';
 
 const OBRA_RE = /^(E_\d{2}_\d{3})(?![\d])/;
 let state = { phase: 'off', pending: 0, error: null, lastOk: null, current: null };
@@ -64,7 +65,10 @@ async function run() {
       try {
         const od = await ensureObraFolder(root, obra);
         if (obra.metaDirty) await pushObraMeta(od, obra);
-        for (const v of (await store.listVisits(obra.id)).filter((x) => x.dirty)) {
+        // Per ordre cronològic: així la numeració de les visites noves segueix l'ordre real
+        const pend = (await store.listVisits(obra.id)).filter((x) => x.dirty)
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.createdAt - b.createdAt));
+        for (const v of pend) {
           try { await syncVisit(od, obra, v.id); }
           catch (e) {
             if (e instanceof AuthError) throw e;
@@ -73,7 +77,11 @@ async function run() {
             setState({ error: `Visita ${v.num} (${obra.ref}): ${e.message}` });
           }
         }
-        if (checkDocs || !obra.odDocsAt || Date.now() - obra.odDocsAt > DOCS_EVERY) await downloadProject(od, obra);
+        if (checkDocs || !obra.odDocsAt || Date.now() - obra.odDocsAt > DOCS_EVERY) {
+          await downloadProject(od, obra);
+          try { await refreshHistory(od, obra); }
+          catch (e) { if (e instanceof AuthError) throw e; console.error(e); setState({ error: `${obra.ref} (historial): ${e.message}` }); }
+        }
       } catch (e) {
         if (e instanceof AuthError) throw e;
         console.error(e); setState({ error: `${obra.ref}: ${e.message}` });
@@ -222,8 +230,10 @@ async function assignVisitFolder(od, visitId) {
     for (const c of await G.listChildren(od.driveId, pid)) if (c.folder) used.add(c.name);
   }
   const nums = [...used].map((n) => Number((/_Visita (\d+)$/.exec(n) || [])[1] || 0));
+  // Si el número ja l'ha fet servir una altra visita (encara que sigui d'un altre dia o d'una altra tauleta),
+  // la visita passa a ser la següent de l'obra.
   let num = v.num;
-  if (used.has(visitFolderName(v))) num = Math.max(v.num, ...nums) + 1;
+  if (nums.includes(v.num)) num = Math.max(v.num, ...nums) + 1;
   const cur = await store.getVisit(visitId);
   cur.num = num; cur.odFolder = visitFolderName(cur);
   await db.put('visites', cur);

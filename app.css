@@ -304,3 +304,11 @@ button.link { border: 0; background: none; color: var(--blau); padding: 4px 2px;
 .acct { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 14px; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
 .acct span { color: var(--muted); font-size: 14px; }
 .acct.on { border-color: var(--blau); background: #eef5fd; }
+
+/* v2.4 · historial de visites (només consulta) */
+.chip.ro { background: #eef1f6; color: #475467; }
+.list-item.hist { background: #fafbfc; }
+.list-item.hist .li-title { color: #344054; }
+.banner.ro { background: #f2f4f7; border-color: #d0d5dd; color: #344054; }
+.ro-text { white-space: pre-wrap; line-height: 1.5; font-size: 15px; }
+.acta-row { margin: 4px 0 14px; }
