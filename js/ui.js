@@ -160,6 +160,16 @@ export const ICONS = {
   more: S('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
   eye: S('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   pages: S('<rect x="7" y="3" width="13" height="16" rx="1"/><path d="M4 7v13a1 1 0 0 0 1 1h11"/>'),
+  bookmark: S('<path d="M6 3h12v18l-6-4-6 4z"/>'),
+  toc: S('<path d="M4 6h2M4 12h2M4 18h2M9 6h11M9 12h11M9 18h11"/>'),
+  undoNav: S('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+  first: S('<path d="M17 18l-6-6 6-6M7 6v12"/>'),
+  last: S('<path d="M7 18l6-6-6-6M17 6v12"/>'),
+  cube: S('<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/>'),
+  layers: S('<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>'),
+  cut: S('<path d="M3 12h18"/><path d="M6 8l-3 4 3 4M18 8l3 4-3 4" />'),
+  home3d: S('<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>'),
+  top: S('<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 12h16M12 4v16"/>'),
 };
 
 /** Subscripció lligada a un element: s'anul·la sola quan l'element deixa d'estar a la pàgina. */

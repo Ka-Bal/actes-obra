@@ -1,6 +1,6 @@
 // Service worker generat automàticament (tools/build-sw.js). No l'editis a mà.
 // Guarda l'aplicació a la tauleta perquè s'obri i funcioni sense connexió.
-const VERSION = '4f327a62f202';
+const VERSION = '6161a7b77a26';
 const CACHE = 'aventec-app-' + VERSION;
 const RUNTIME = 'aventec-runtime';
 const FILES = [
@@ -28,6 +28,9 @@ const FILES = [
  "./js/exporter.js",
  "./js/graph.js",
  "./js/history.js",
+ "./js/ifc-core.js",
+ "./js/ifc-viewer.js",
+ "./js/ifc-worker.js",
  "./js/ipad.js",
  "./js/manual-save.js",
  "./js/onedrive-setup.js",
@@ -58,7 +61,12 @@ const FILES = [
  "./vendor/standard_fonts/LiberationSans-Bold.ttf",
  "./vendor/standard_fonts/LiberationSans-BoldItalic.ttf",
  "./vendor/standard_fonts/LiberationSans-Italic.ttf",
- "./vendor/standard_fonts/LiberationSans-Regular.ttf"
+ "./vendor/standard_fonts/LiberationSans-Regular.ttf",
+ "./vendor/three/OrbitControls.js",
+ "./vendor/three/three.core.js",
+ "./vendor/three/three.module.js",
+ "./vendor/web-ifc/web-ifc-api.js",
+ "./vendor/web-ifc/web-ifc.wasm"
 ];
 
 self.addEventListener('install', (e) => {

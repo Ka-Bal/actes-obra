@@ -12,7 +12,7 @@ import { initAuth, isConfigured, accountInfo, login, logout, cfg, authError, fri
 import { openOneDriveSetup, resetOneDrive } from './onedrive-setup.js';
 import { startOneDrive, odState, kick as odKick, cachedRemoteObres, refreshRemoteObres, addRemoteObra } from './onedrive.js';
 
-export const APP_VERSION = '2.4.0-portàtil';
+export const APP_VERSION = '2.5.0-portàtil';
 const root = document.getElementById('app');
 
 // ------------------------------------------------------------- navegació

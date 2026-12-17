@@ -10,7 +10,7 @@ import { isConfigured, cfg } from './auth.js';
 import { kick as odKick } from './onedrive.js';
 import { getHistory } from './history.js';
 
-const extIcon = (p) => { const e = store.extOf(p); return e === 'pdf' ? 'pdf' : ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic'].includes(e) ? 'image' : 'file'; };
+const extIcon = (p) => { const e = store.extOf(p); return e === 'pdf' ? 'pdf' : e === 'ifc' ? 'cube' : ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic'].includes(e) ? 'image' : 'file'; };
 const baseName = (p) => p.split('/').pop();
 const dirName = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
 
@@ -205,7 +205,8 @@ async function addFiles(obra) {
   const docs = await store.listDocs(obra.id);
   const dirs = [...new Set(docs.map((f) => dirName(f.path)).filter(Boolean))].sort();
   const folder = h('input.input', { list: 'dirs-dl', value: dirs[0] || 'Plànols', placeholder: 'Carpeta (p. ex. Plànols)' });
-  const input = h('input', { type: 'file', multiple: true, accept: 'application/pdf,image/*,.pdf,.dxf,.dwg,.docx,.xlsx' });
+  // Sense filtre de tipus: a l'iPad, un filtre amb extensions poc habituals (.ifc) deixa els fitxers en gris
+  const input = h('input', { type: 'file', multiple: true });
   modal({
     title: 'Afegir documents a l\'obra',
     body: h('div.form', {},
@@ -248,6 +249,13 @@ export async function openDoc(obra, f) {
       actions: [{ label: 'Anota en una visita', icon: 'pen', onClick: async (ann) => { await ann.close(); chooseVisitFor(obra, f); } }],
     });
     pdf.destroy();
+  } else if (ext === 'ifc') {
+    const b = busy('Obrint el visor 3D…');
+    let mod, blob;
+    try { mod = await import('./ifc-viewer.js'); blob = await store.getDocBlob(obra.id, f); }
+    catch (e) { b.close(); return toast('No s\'ha pogut carregar el visor IFC: ' + e.message, 'error'); }
+    b.close();
+    await mod.openIfc(blob, baseName(f.path));
   } else if (['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext)) {
     try { await openAnnotator({ kind: 'image', bitmap: await createImageBitmap(await store.getDocBlob(obra.id, f)), editable: false, title: baseName(f.path) }); }
     catch (e) { toast(e.message, 'error'); }
